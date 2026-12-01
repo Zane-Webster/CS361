@@ -174,12 +174,37 @@ nav #nav-title {
     width: 70vw;
     height: 4vh;
     font-size: 1vw;
-    margin-bottom: 2vh;
 }
 
 #no-results {
     font-size: 1.5vw;
     padding-bottom: 1.0vh;
+}
+
+/*
+// Search Options
+*/
+
+#search-options {
+    margin-bottom: 2vh;
+}
+
+.search-option {
+    margin-left: 0.5vw;
+    margin-right: 0.5vw;
+    width: 8vw;
+}
+
+#sort-by {
+    font-size: 0.8vw;
+}
+
+#sort-order {
+    font-size: 0.8vw;
+}
+
+#filter-tag {
+    font-size: 0.8vw;
 }
 
 /*

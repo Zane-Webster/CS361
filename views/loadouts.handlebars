@@ -4,11 +4,34 @@
 
 <input type="text" id="loadout-search" placeholder="Search loadouts...">
 
+<div id="search-options">
+    <select class="search-option" id="sort-by">
+        <option value="">Sort By</option>
+        <option value="id">Date Created</option>
+        <option value="name">Name</option>
+        <option value="kills">Kills</option>
+        <option value="downs">Downs</option>
+        <option value="assists">Assists</option>
+        <option value="revives">Revives</option>
+        <option value="cost">Cost</option>
+        <option value="profit">Profit</option>
+    </select>
+
+    <select class="search-option" id="sort-order">
+        <option value="asc">Ascending</option>
+        <option value="desc">Descending</option>
+    </select>
+
+    <input type="search" class="search-option" id="filter-tag" placeholder="Filter tags">
+</div>
+
 <p id="no-results" style="display: none;">No loadouts found.</p>
 
-{{#each db}}
-    {{> loadout-details}}
-{{/each}}
+<div id="loadouts">
+    {{#each db}}
+        {{> loadout-details}}
+    {{/each}}
+</div>
 
 <div class="loadout-averages">
     <div>Average Profit: {{avgProfit}}</div>
@@ -19,3 +42,4 @@
 
 <script src="/js/search-loadouts.js" defer></script>
 <script src="/js/compare-loadouts.js" defer></script>
+<script src="/js/search-options.js" defer></script>

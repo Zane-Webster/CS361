@@ -8,6 +8,7 @@ const app = express();
 const PORT = 3000;
 
 const sendRequest = require('./utils/zmq');
+const logAction = require('./utils/log_action');
 const groupByRole = require('./utils/group_by_role');
 const buildLoadout = require('./utils/build_loadout');
 const startMicroservices = require('./utils/start_microservices');
@@ -130,6 +131,91 @@ app.get("/loadouts", async (req, res) => {
     });
 });
 
+app.get("/api/loadouts/search", async (req, res) => {
+    var json = fs.readFileSync('./data/loadouts.json', 'utf8');
+    const loadoutsData = JSON.parse(json);
+
+    const search = req.query.search || "";
+
+    if (!search || loadoutsData.length === 0) {
+        return res.json(loadoutsData);
+    }
+
+    const result = await sendRequest({
+        data: loadoutsData,
+        search: search,
+        field: "name"
+    }, "search");
+
+    if (result.status !== 200) {
+        return res.status(result.status).json(result);
+    }
+
+    res.json(result.response.result);
+});
+
+app.get("/api/loadouts/sort", async (req, res) => {
+    var json = fs.readFileSync('./data/loadouts.json', 'utf8');
+    const loadoutsData = JSON.parse(json);
+
+    const field = req.query.field;
+    const order = req.query.order || "asc";
+
+    if (!field || loadoutsData.length === 0) {
+        return res.json(loadoutsData);
+    }
+
+    // Flatten performance fields for sorting
+    const data = loadoutsData.map(loadout => ({
+        ...loadout,
+        ...loadout.performance,
+        id: Number(loadout.id)
+    }));
+
+    const result = await sendRequest({
+        key: "FIELD",
+        data: data,
+        field: field,
+        reverse: order === "desc"
+    }, "sorter");
+
+    if (result.error) {
+        return res.status(400).json(result);
+    }
+
+    res.json(result);
+});
+
+app.get("/api/loadouts/filter", async (req, res) => {
+    var json = fs.readFileSync('./data/loadouts.json', 'utf8');
+    const loadoutsData = JSON.parse(json);
+
+    const tag = (req.query.tag || "").toLowerCase().trim();
+
+    if (!tag || loadoutsData.length === 0) {
+        return res.json(loadoutsData);
+    }
+
+    // Find tags matching the search string
+    const options = [...new Set(loadoutsData.flatMap(loadout => loadout.tags))].filter(option => option.toLowerCase().includes(tag));
+
+    if (options.length === 0) {
+        return res.json([]);
+    }
+
+    const result = await sendRequest({
+        category: "tags",
+        options: options,
+        items: loadoutsData
+    }, "filter");
+
+    if (result.status !== 200) {
+        return res.status(result.status).json(result);
+    }
+
+    res.json(result.items);
+});
+
 app.get("/loadouts/add", (req, res) => {
     res.render("edit-loadout", {
         title: "Add Loadout",
@@ -186,7 +272,7 @@ app.get("/loadouts/:id1/:id2/compare", (req, res) => {
 =======================*/
 
 // If you added a new loadout
-app.post("/loadouts", (req, res) => {
+app.post("/loadouts", async (req, res) => {
     const loadouts = JSON.parse(
         fs.readFileSync('./data/loadouts.json', 'utf8')
     );
@@ -204,11 +290,13 @@ app.post("/loadouts", (req, res) => {
         JSON.stringify(loadouts, null, 4)
     );
 
+    await logAction(`Created loadout: ${req.body.name}`);
+
     res.redirect("/loadouts");
 });
 
 // If you edited an existing loadout
-app.post("/loadouts/:id/edit", (req, res) => {
+app.post("/loadouts/:id/edit", async (req, res) => {
     const loadouts = JSON.parse(
         fs.readFileSync('./data/loadouts.json', 'utf8')
     );
@@ -228,12 +316,19 @@ app.post("/loadouts/:id/edit", (req, res) => {
         JSON.stringify(loadouts, null, 4)
     );
 
+    await logAction(`Edited loadout: ${req.body.name}`);
+
     res.redirect("/loadouts");
 });
 
-app.post("/loadouts/:id/delete", (req, res) => {
+app.post("/loadouts/:id/delete", async (req, res) => {
     const json = fs.readFileSync('./data/loadouts.json', 'utf8');
     const loadouts = JSON.parse(json);
+
+    // Find the loadout being deleted
+    const deletedLoadout = loadouts.find(
+        loadout => loadout.id === req.params.id
+    );
 
     // Remove the loadout with the matching ID
     const updatedLoadouts = loadouts.filter(
@@ -251,6 +346,8 @@ app.post("/loadouts/:id/delete", (req, res) => {
         JSON.stringify(updatedLoadouts, null, 4),
         'utf8'
     );
+
+    await logAction(`Deleted loadout: ${deletedLoadout.name}`);
 
     res.redirect("/loadouts");
 });

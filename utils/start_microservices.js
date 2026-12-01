@@ -2,7 +2,11 @@ const { spawn } = require('child_process');
 const path = require('path');
 
 const microservices_paths = [
-    "../microservices/statistics.py"
+    "../microservices/statistics.py",
+    "../microservices/sorter.py",
+    "../microservices/search.py",
+    "../microservices/filter.py",
+    "../microservices/logger.py"
 ]
 
 function startMicroservices() {
