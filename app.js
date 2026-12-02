@@ -196,8 +196,22 @@ app.get("/api/loadouts/filter", async (req, res) => {
         return res.json(loadoutsData);
     }
 
-    // Find tags matching the search string
-    const options = [...new Set(loadoutsData.flatMap(loadout => loadout.tags))].filter(option => option.toLowerCase().includes(tag));
+    // Collect all tags from all loadouts
+    const allTags = [];
+
+    for (const loadout of loadoutsData) {
+        for (const loadoutTag of loadout.tags) {
+            allTags.push(loadoutTag);
+        }
+    }
+
+    // Remove duplicate tags
+    const uniqueTags = [...new Set(allTags)];
+
+    // Filter tags that match the search
+    const options = uniqueTags.filter(option => {
+        return option.toLowerCase().includes(tag);
+    });
 
     if (options.length === 0) {
         return res.json([]);
